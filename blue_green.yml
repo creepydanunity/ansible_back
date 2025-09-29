@@ -1,6 +1,6 @@
 ---
-- name: Blue-Green Deployment
-  hosts: nginx_server
+- name: Blue-Green Deployment - Environment Detection
+  hosts: nginx_servers
   gather_facts: false
   tasks:
     - name: Read current environment from external fact
@@ -29,27 +29,27 @@
           Deploying to: {{ target_environment }}
           Target servers group: {{ target_servers_group }}
 
-    - name: Set facts for entire deployment
-      set_fact:
-        deployment_current_env: "{{ current_environment }}"
-        deployment_target_env: "{{ target_environment }}"
-        deployment_target_servers: "{{ target_servers_group }}"
-      delegate_to: localhost
-      delegate_facts: true
+    - name: Add target servers to dynamic group
+      add_host:
+        name: "{{ item }}"
+        groups: target_servers
+        ansible_host: "{{ hostvars[item]['ansible_host'] }}"
+        ansible_user: "{{ hostvars[item]['ansible_user'] }}"
+      loop: "{{ groups[target_servers_group] }}"
 
 - name: Deploy application to target environment
-  hosts: "{{ deployment_target_servers }}"
+  hosts: target_servers
   vars:
-    app_environment: "{{ deployment_target_env }}"
+    app_environment: "{{ hostvars[groups['nginx_servers'][0]]['target_environment'] }}"
   roles:
     - dotnet_app
 
 - name: Wait for application to be healthy
-  hosts: "{{ deployment_target_servers }}"
+  hosts: target_servers
   tasks:
     - name: Check application health
       uri:
-        url: "http://{{ hostvars[groups[deployment_target_servers][0]]['ansible_host'] | default(groups[deployment_target_servers][0]) }}:{{ app_port }}/health"
+        url: "http://{{ ansible_host }}:{{ app_port }}/health"
         method: GET
         status_code: 200
         timeout: 10
@@ -59,10 +59,13 @@
       delay: 5
 
 - name: Update load balancer configuration
-  hosts: nginx_server
+  hosts: nginx_servers
   vars:
-    active_backend: "{{ hostvars[groups[deployment_target_servers][0]]['ansible_host'] | default(groups[deployment_target_servers][0]) }}:{{ app_port }}"
-    inactive_backend: "{{ hostvars[groups[deployment_current_env + '_servers'][0]]['ansible_host'] | default(groups[deployment_current_env + '_servers'][0]) }}:{{ app_port }}"
+    current_environment: "{{ hostvars[groups['nginx_servers'][0]]['current_environment'] }}"
+    target_environment: "{{ hostvars[groups['nginx_servers'][0]]['target_environment'] }}"
+    target_servers_group: "{{ hostvars[groups['nginx_servers'][0]]['target_servers_group'] }}"
+    active_backend: "{{ hostvars[groups[target_servers_group][0]]['ansible_host'] }}:{{ app_port }}"
+    inactive_backend: "{{ hostvars[groups[current_environment + '_servers'][0]]['ansible_host'] }}:{{ app_port }}"
   roles:
     - blue_green
 
@@ -70,9 +73,11 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  vars:
+    target_environment: "{{ hostvars[groups['nginx_servers'][0]]['target_environment'] }}"
   tasks:
     - name: Update current environment in group_vars
       lineinfile:
         path: "{{ playbook_dir }}/group_vars/all.yml"
         regexp: '^current_environment:'
-        line: 'current_environment: {{ deployment_target_env }}'
+        line: 'current_environment: {{ target_environment }}'

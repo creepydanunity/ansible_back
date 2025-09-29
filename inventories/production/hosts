@@ -1,11 +1,11 @@
 [green_servers]
-green1 ansible_host=app-node-2 ansible_user=root
+green1 ansible_host=83.166.246.151 ansible_user=root
 
-[nginx_server]
-nginx ansible_host=app-node-2 ansible_user=root
+[nginx_servers]
+nginx ansible_host=83.166.246.8 ansible_user=root
 
 [blue_servers]
-blue1 ansible_host=app-node-1 ansible_user=root
+blue1 ansible_host=83.166.246.8 ansible_user=root
 
 [app_servers:children]
 green_servers

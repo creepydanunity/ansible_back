@@ -17,13 +17,11 @@
 
 - name: Deploy application files
   copy:
-    src: "publish/{{ item }}"
+    src: "publish/"
     dest: "{{ app_install_dir }}/"
     owner: "{{ app_user }}"
     group: "{{ app_group }}"
     mode: '0755'
-  loop:
-    - "{{ app_binary_name }}"
 
 - name: Configure appsettings.json
   template:

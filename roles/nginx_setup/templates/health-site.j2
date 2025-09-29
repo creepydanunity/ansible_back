@@ -34,7 +34,7 @@ upstream active_backend {
 server {
     listen 80;
     listen [::]:80;
-    server_name {{ ansible_fqdn }} {{ ansible_default_ipv4.address }} 83.166.246.151 _;
+    server_name {{ ansible_fqdn }} {{ ansible_default_ipv4.address }} 83.166.246.8 _;
 
     return 301 https://$http_host$request_uri;
 }
@@ -42,7 +42,7 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name {{ ansible_fqdn }} {{ ansible_default_ipv4.address }} 83.166.246.151;
+    server_name {{ ansible_fqdn }} {{ ansible_default_ipv4.address }} 83.166.246.8 _;
 
     ssl_certificate /etc/ssl/certs/nginx-selfsigned.crt;
     ssl_certificate_key /etc/ssl/private/nginx-selfsigned.key;

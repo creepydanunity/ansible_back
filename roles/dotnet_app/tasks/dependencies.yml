@@ -8,13 +8,15 @@
     update_cache: yes
 
 - name: Install Microsoft GPG key
-  apt_key:
+  get_url:
     url: https://packages.microsoft.com/keys/microsoft.asc
-    state: present
+    dest: /etc/apt/trusted.gpg.d/microsoft.asc
+    mode: '0644'
+    force: true
 
 - name: Add Microsoft package repository
   apt_repository:
-    repo: "deb [arch=amd64] https://packages.microsoft.com/ubuntu/{{ ansible_distribution_version }}/prod {{ ansible_distribution_release }} main"
+    repo: "deb [arch=amd64 signed-by=/etc/apt/trusted.gpg.d/microsoft.asc] https://packages.microsoft.com/ubuntu/{{ ansible_distribution_version }}/prod {{ ansible_distribution_release }} main"
     state: present
     filename: "microsoft-prod"
 
