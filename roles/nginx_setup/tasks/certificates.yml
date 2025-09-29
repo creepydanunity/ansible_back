@@ -1,0 +1,45 @@
+- name: Create SSL directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - /etc/ssl/private
+    - /etc/ssl/certs
+
+- name: Ensure firewall allows HTTPS
+  ufw:
+    rule: allow
+    port: '443'
+    proto: tcp
+  when: ansible_os_family == "Debian"
+
+- name: Ensure firewall allows HTTP (for redirect)
+  ufw:
+    rule: allow
+    port: '80'
+    proto: tcp
+  when: ansible_os_family == "Debian"
+
+- name: Create private key for Nginx
+  community.crypto.openssl_privatekey:
+    path: /etc/ssl/private/nginx-selfsigned.key
+    size: 2048
+    mode: '0600'
+
+- name: Create self-signed SSL certificate for Nginx
+  community.crypto.x509_certificate:
+    path: /etc/ssl/certs/nginx-selfsigned.crt
+    privatekey_path: /etc/ssl/private/nginx-selfsigned.key
+    subject_alt_name:
+      - "DNS:{{ ansible_fqdn }}"
+      - "IP:{{ ansible_default_ipv4.address }}"
+    subject:
+      C: RU
+      ST: Tatarstan
+      L: Innopolis
+      O: IT
+      CN: "{{ ansible_fqdn }}"
+    provider: selfsigned

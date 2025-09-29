@@ -1,0 +1,23 @@
+[Unit]
+Description={{ app_name }} .NET Web Application
+After=network.target
+
+[Service]
+Type=exec
+WorkingDirectory={{ app_install_dir }}
+ExecStart={{ app_install_dir }}/{{ app_binary_name }}
+Restart=always
+RestartSec=10
+TimeoutStartSec=90
+TimeoutStopSec=30
+KillSignal=SIGINT
+SyslogIdentifier={{ app_name }}
+User={{ app_user }}
+Group={{ app_group }}
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=DOTNET_PRINT_TELEMETRY_MESSAGE=false
+Environment=DOTNET_ROOT={{ app_install_dir }}
+Environment=ASPNETCORE_URLS=http://*:{{ app_port }}
+
+[Install]
+WantedBy=multi-user.target

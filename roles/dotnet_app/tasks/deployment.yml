@@ -1,0 +1,18 @@
+---
+- name: Enable and start application service
+  systemd:
+    name: "{{ app_name }}"
+    state: started
+    enabled: yes
+
+- name: Wait for application to start
+  wait_for:
+    port: "{{ app_port | default(5010) }}"
+    host: localhost
+    delay: 5
+    timeout: 60
+
+- name: Verify service status
+  systemd:
+    name: "{{ app_name }}"
+  register: service_status

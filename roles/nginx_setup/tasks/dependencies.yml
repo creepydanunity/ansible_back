@@ -1,0 +1,13 @@
+---
+- name: Install prerequisites
+  apt:
+    name:
+      - curl
+      - gnupg
+    state: present
+    update_cache: yes
+
+- name: Install Nginx
+  apt:
+    name: nginx
+    state: present

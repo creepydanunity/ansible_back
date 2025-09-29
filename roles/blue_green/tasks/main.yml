@@ -1,0 +1,79 @@
+---
+- name: Ensure fact directory exists
+  file:
+    path: /etc/ansible/facts.d
+    state: directory
+    owner: root
+    group: root
+    mode: 0755
+
+- name: Read current environment from external fact
+  shell: |
+    if [ -f /etc/ansible/facts.d/{{ app_name }}.fact ]; then
+      cat /etc/ansible/facts.d/{{ app_name }}.fact | grep -oP 'current_environment\s*=\s*\K[^ ]+' || echo "blue"
+    else
+      echo "blue"
+    fi
+  register: current_env_result
+  changed_when: false
+
+- name: Set current_environment fact
+  set_fact:
+    current_environment: "{{ current_env_result.stdout }}"
+
+- name: Determine target environment
+  set_fact:
+    target_environment: "{{ 'green' if current_environment == 'blue' else 'blue' }}"
+    target_backend: "{{ green_backend if current_environment == 'blue' else blue_backend }}"
+
+- name: Display deployment info
+  debug:
+    msg: "Деплой: {{ target_environment }} среда: ({{ target_backend }})"
+
+- name: Check if target environment is healthy
+  uri:
+    url: "http://{{ target_backend }}"
+    method: GET
+    status_code: 200
+    timeout: 10
+  register: health_check
+  ignore_errors: yes
+
+- name: Fail if target environment is not healthy
+  fail:
+    msg: "Целевая среда {{ target_environment }} not healthy :c"
+  when: health_check is failed
+
+- name: Update nginx configuration to switch traffic
+  lineinfile:
+    path: /etc/nginx/sites-available/{{ app_name }}
+    regexp: '^upstream active_backend'
+    line: 'upstream active_backend { server {{ target_backend }} max_fails=3 fail_timeout=30s; }'
+  notify: reload nginx
+
+- name: Validate Nginx configuration after update
+  command: nginx -t
+  register: nginx_test_after
+  changed_when: false
+
+- name: Show validation result after update
+  debug:
+    msg: "{{ nginx_test_after.stdout }}"
+
+- name: Reload nginx if validation passed
+  service:
+    name: nginx
+    state: reloaded
+  when: nginx_test_after.rc == 0
+
+- name: Save current environment as external fact
+  copy:
+    content: |
+      [deployment]
+      current_environment = {{ target_environment }}
+      last_updated = {{ ansible_date_time.iso8601 }}
+    dest: /etc/ansible/facts.d/{{ app_name }}.fact
+    owner: root
+    group: root
+    mode: 0644
+  changed_when: true

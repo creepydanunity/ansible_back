@@ -1,0 +1,9 @@
+---
+- name: Include prerequisites
+  include_tasks: tasks/dependencies.yml
+
+- name: Create application structure, configure
+  include_tasks: tasks/configuration.yml
+
+- name: Deploy application
+  include_tasks: tasks/deployment.yml

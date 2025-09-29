@@ -1,0 +1,15 @@
+[green_servers]
+green1 ansible_host=app-node-2 ansible_user=root
+
+[nginx_server]
+nginx ansible_host=app-node-2 ansible_user=root
+
+[blue_servers]
+blue1 ansible_host=app-node-1 ansible_user=root
+
+[app_servers:children]
+green_servers
+blue_servers
+
+[all:vars]
+ansible_ssh_private_key_file=~/.ssh/id_ed25519
