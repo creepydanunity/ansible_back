@@ -19,15 +19,15 @@ server {
 }
 
 upstream blue_backend {
-    server {{ blue_backend }} max_fails=3 fail_timeout=30s;
+    server {{ blue_backend }};
 }
 
 upstream green_backend {
-    server {{ green_backend }} max_fails=3 fail_timeout=30s;
+    server {{ green_backend }};
 }
 
 upstream active_backend {
-    server {{ active_backend }} max_fails=3 fail_timeout=30s;
+    server {{ active_backend }};
 }
 
 

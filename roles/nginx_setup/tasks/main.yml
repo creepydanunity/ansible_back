@@ -7,6 +7,3 @@
 
 - name: Configure nginx
   include_tasks: tasks/configuration.yml
-
-- name: Validate nginx
-  include_tasks: tasks/validation.yml

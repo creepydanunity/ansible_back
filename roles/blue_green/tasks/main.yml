@@ -11,7 +11,7 @@
   replace:
     path: /etc/nginx/sites-available/{{ app_name }}
     regexp: '^\s*server\s+{{ inactive_backend }}'
-    replace: '    server {{ active_backend }} max_fails=3 fail_timeout=30s;'
+    replace: '    server {{ active_backend }};'
   notify: reload nginx
 
 - name: Validate Nginx configuration after update

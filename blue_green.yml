@@ -15,11 +15,18 @@
 
     - name: Set current_environment fact
       set_fact:
-        current_environment: "{{ current_env_result.stdout }}"
+        current_environment: "{{ current_env_result.stdout | trim }}"
+
+    - name: Debug current environment
+      debug:
+        msg: "Current environment from fact: '{{ current_environment }}'"
 
     - name: Determine target environment
       set_fact:
-        target_environment: "{{ 'green' if current_environment == 'blue' else 'blue' }}"
+        target_environment: "{% if current_environment == 'blue' %}green{% else %}blue{% endif %}"
+
+    - name: Set target servers group
+      set_fact:
         target_servers_group: "{{ target_environment }}_servers"
 
     - name: Display deployment info
@@ -49,7 +56,7 @@
   tasks:
     - name: Check application health
       uri:
-        url: "http://{{ ansible_host }}:{{ app_port }}/health"
+        url: "http://{{ ansible_host }}:{{ app_port }}/api/health"
         method: GET
         status_code: 200
         timeout: 10
